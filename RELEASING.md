@@ -14,10 +14,12 @@ TatarOS — **[kuberoot](https://github.com/kuberoot-dev/kuberoot) нигезе�
 ```
     v<KUBEROOT>-tatar.<N>
 ```
-kuberoot әлегә релиз чыгармый. Шуңа `.upstream-version` — `hack/kuberoot.sh`
-җыя торган kuberoot **коммиты**, ә TatarOS тамгасы — үз версиясе (`tos`
-v3.0.0). kuberoot беренче релизын чыгаргач, тамгалар `v<KUBEROOT>-tatar.<N>`
-рәвешендә булачак.
+`.upstream-version` — kuberoot релизы (мәс. `v0.2.0`), ә TatarOS тамгасы —
+шул релиз һәм татар саны: `v0.2.0-tatar.0`. `release.yml` башка рәвешле
+тамганы кабул итми. kuberoot релиз чыгарганчы без аның коммитына беркетелгән
+идек, шуңа ул чордагы тамга `tos` версиясен йөртте (`v3.0.0-tatar.0`).
+`tos`'ның үз версиясе (semver, хәзер 3.1.0) аерым кала; `tos версия` һәм
+`tos ярдәм` чыгарылыш тамгасын да, `tos` һәм kuberoot версиясен дә күрсәтә.
 
 ### Принциплар
 
@@ -33,21 +35,24 @@ v3.0.0). kuberoot беренче релизын чыгаргач, тамгала
 
 ### Процесс
 
-1. `upstream-watch.yml` атна саен kuberoot релизларын тикшерә (әлегә юк —
-   эш шуны гына хәбәр итә).
+1. `upstream-watch.yml` атна саен kuberoot релизларын тикшерә.
 2. `.upstream-version` яңарту; CI (`distro`) `profile.py` яңа `edge`
    профиле белән эшләвен тикшерә.
-3. Билдерда `hack/kuberoot.sh build`, `media`, `node`; `tos` белән
-   сәламәтлек, яңарту, кире кайту.
+3. CI'да `node.yml` TatarOS'ны kuberoot'ның үз CI җыюы белән җыя һәм
+   QEMU/KVM'да тере төен кабыза: йөкләү образыннан дискка урнаштыра,
+   дисктан йөкләнә, аннары `tos` аша баннер хезмәтен, аның көндәлеген,
+   консольне, слотны һәм `/var` бүлеген тикшерә (`hack/ci-node.sh`).
+   Кулдан тикшерү өчен — билдерда `hack/kuberoot.sh build`, `media`, `node`.
 4. Тамга → `release.yml`; ике телдә ноталар.
 
 ### Хәзерге апстрим
 
 | | |
 |---|---|
-| Апстрим | kuberoot `main` коммиты (`.upstream-version`) |
+| Апстрим | kuberoot **v0.2.0** (`.upstream-version`) |
+| Тамга | `v0.2.0-tatar.0` |
 | Эчендәге Kubernetes | 1.37 (kuberoot `build/components.env`) |
-| Татарнетес | `v1.37.2-tatar.1` (киләсе тамга) — `ayda` (kubectl v1.37) белән тәңгәл |
+| Татарнетес | `v1.37.3-tatar.1` — `ayda` (kubectl v1.37) белән тәңгәл |
 
 ### Talos нигезе (туктатылган)
 
@@ -76,10 +81,13 @@ over Talos Linux; since November 2026 its base is kuberoot
 (`TOS_BACKEND=kuberoot`, the default). The Talos backend is kept, but new Talos
 releases are no longer tracked.
 
-Version scheme `v<KUBEROOT>-tatar.<N>`. kuberoot does not publish releases yet,
-so `.upstream-version` pins the kuberoot **commit** `hack/kuberoot.sh` builds,
-and TatarOS tags carry its own version (`tos` v3.0.0) until the first kuberoot
-release.
+Version scheme `v<KUBEROOT>-tatar.<N>`: `.upstream-version` pins a kuberoot
+release (such as `v0.2.0`) and the TatarOS tag is that release plus a Tatar
+counter, `v0.2.0-tatar.0`; `release.yml` refuses any other tag. Before kuberoot
+published releases it was pinned to a commit, so the tag of that time carried
+`tos`'s own version (`v3.0.0-tatar.0`). `tos` keeps its own semantic version
+(3.1.0 now); `tos версия` and `tos ярдәм` print the release tag along with the
+`tos` and kuberoot versions.
 
 Principles: a pinned upstream (a commit or a release, never "latest main");
 no changes to kuberoot's core (the overlay is edge's profile, `tataros-banner`
@@ -87,18 +95,23 @@ and `extras.sh`); a thin `tos` that reaches the node API only through
 `kubectl`; a Tatarnetes compatibility note in every release; and no tag before
 the build has been verified on a live node.
 
-Process: `upstream-watch.yml` checks kuberoot releases weekly (there are none
-yet, and the job says so) → bump `.upstream-version`, CI's `distro` job checks
-`profile.py` against the new edge profile → build, media and a node in the
-builder, then health, upgrade and rollback with `tos` → tag → bilingual notes.
+Process: `upstream-watch.yml` checks kuberoot releases weekly → bump
+`.upstream-version`, CI's `distro` job checks `profile.py` against the new
+edge profile → CI's `node.yml` builds TatarOS with kuberoot's own CI image
+build and boots a live node on QEMU/KVM: it installs from the boot medium,
+boots from its disk, and checks the banner service, its log, the console, the
+boot slot and the state partition through `tos` (`hack/ci-node.sh`); the
+builder (`hack/kuberoot.sh build|media|node`) is there for checks by hand →
+tag → bilingual notes.
 
 ### Current upstream
 
 | | |
 |---|---|
-| Upstream | a kuberoot `main` commit (`.upstream-version`) |
+| Upstream | kuberoot **v0.2.0** (`.upstream-version`) |
+| Tag | `v0.2.0-tatar.0` |
 | Bundled Kubernetes | 1.37 (kuberoot `build/components.env`) |
-| Tatarnetes | `v1.37.2-tatar.1` (next tag) — matches `ayda` on kubectl v1.37 |
+| Tatarnetes | `v1.37.3-tatar.1` — matches `ayda` on kubectl v1.37 |
 
 ### The Talos backend (frozen)
 

@@ -93,10 +93,12 @@ tos чәй-тәрәзәләре --days 7 --rollout tataros-0.9   # FleetRollout'
 баннерны образга сала. Җыю kuberoot'ның билдерында бара, бу машинада түгел:
 
 ```bash
-hack/kuberoot.sh build amd64      # kuberoot (.upstream-version коммиты) + TatarOS
+hack/kuberoot.sh build amd64      # kuberoot (.upstream-version релизы) + TatarOS
 hack/kuberoot.sh media amd64      # йөкләү образы
 hack/kuberoot.sh node tatar-1 amd64
 ```
+
+CI (`node.yml`) шул ук образны җыя һәм QEMU/KVM'да тере төен итеп кабыза.
 
 ### Tab-тулыландыру (bash, zsh)
 
@@ -136,7 +138,8 @@ The kuberoot overlay lives in `distro/kuberoot/tataros/`: edge's profile plus
 `tataros-banner`, a service that greets the console in Tatar (skullcap face,
 greeting, the first line of Tukay's «Туган тел») and then waits.
 `hack/kuberoot.sh build|media|node` builds it in kuberoot's builder, pinned to
-the kuberoot commit in `.upstream-version`.
+the kuberoot release in `.upstream-version`; CI (`node.yml`) builds the
+same image and boots it on QEMU/KVM.
 
 Tea breaks double as maintenance windows: `tos tea-windows --days 7` renders
 the deterministic tea schedule (the formula `ayda` and tatarnetes-ui share)
