@@ -37,7 +37,9 @@ done
 
 TALOSCTL_BIN="${TOS_TALOSCTL:-talosctl}"
 TOS_BACKEND="${TOS_BACKEND:-kuberoot}"
-TOS_VERSION="3.0.0"
+# tos'ның үз версиясе (semver) / tos' own semantic version. The release tag
+# (v<kuberoot>-tatar.<N>) is written to RELEASE by release.yml.
+TOS_VERSION="3.1.0"
 case "$TOS_BACKEND" in
   kuberoot) # shellcheck source=/dev/null
             . "$LIB/kuberoot.sh" ;;   # Talos tables stay as talos_translate_*
@@ -47,7 +49,8 @@ esac
 
 _help_tt() {
   cat <<HLP | alif_render
-  TOS — TatarOS Linux идарә коралы  v${TOS_VERSION}  (нигез: ${TOS_BACKEND})
+  TOS — TatarOS Linux $(tos_release) идарә коралы  (нигез: ${TOS_BACKEND})
+  $(tos_versions)
   kuberoot өстендәге милли OS. Кластерга ТАТАРНЕТЕС бирә.
 
   КУЛЛАНУ:
@@ -73,7 +76,8 @@ HLP
 }
 _help_en() {
   cat <<HLP
-  tos — TatarOS Linux control tool  v${TOS_VERSION}  (backend: ${TOS_BACKEND})
+  tos — TatarOS Linux $(tos_release) control tool  (backend: ${TOS_BACKEND})
+  $(tos_versions)
   A national OS on kuberoot that provisions Tatarnetes.
 
   USAGE:
@@ -96,9 +100,24 @@ HLP
 }
 show_help() { if [ "$AYDA_LANG" = "en" ]; then _help_en >&2; else _help_tt >&2; fi }
 
+# tos_release — the TatarOS release this tos came with: RELEASE in a release
+# archive; in a checkout, the kuberoot pin with an open counter.
+tos_release() {
+  if [ -f "$TOS_HOME/RELEASE" ]; then cat "$TOS_HOME/RELEASE"
+  elif [ -f "$TOS_HOME/.upstream-version" ]; then printf '%s-tatar.N' "$(cat "$TOS_HOME/.upstream-version")"
+  fi
+}
+# tos_versions — what it is made of: "tos 3.1.0 · kuberoot v0.2.0".
+tos_versions() {
+  printf 'tos %s' "$TOS_VERSION"
+  [ -f "$TOS_HOME/.upstream-version" ] && printf ' · kuberoot %s' "$(cat "$TOS_HOME/.upstream-version")"
+  return 0
+}
+
 show_version() {
   tat_carpet
-  tat_bold "  TatarOS Linux  v${TOS_VERSION}"
+  tat_bold "  TatarOS Linux  $(tos_release)"
+  printf '%b\n' "  $(tos_versions)" >&2
   printf '%b\n' "  ${TAT_GREEN}$(t tos.version.tagline)${TAT_RESET}" >&2
   printf '%b\n' "  ${TAT_DIM}$(t version.dedication)${TAT_RESET}" >&2
   local cli="$TALOSCTL_BIN"
