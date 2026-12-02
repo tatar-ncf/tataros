@@ -1,0 +1,79 @@
+name: node
+# Тере TatarOS төене / a TatarOS node, booted for real: built on the kuberoot
+# release in .upstream-version with kuberoot's own CI image build, installed
+# from its boot medium onto a QEMU/KVM machine, booted from its disk, then
+# checked through tos: the banner service, its log, the console, the boot
+# slot and the state partition (hack/ci-node.sh).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .upstream-version
+      - distro/**
+      - cmd/tataros-banner/**
+      - scripts/render-banner.sh
+      - lib/kuberoot.sh
+      - hack/ci-node.sh
+      - .github/workflows/node.yml
+permissions:
+  contents: read
+concurrency:
+  group: node-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - id: pin
+        run: echo "ref=$(cat .upstream-version)" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: kuberoot-dev/kuberoot
+          ref: ${{ steps.pin.outputs.ref }}
+          path: kuberoot
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: kuberoot/go.mod
+      - name: work directory
+        run: sudo mkdir -p /mnt/work/out/amd64 /mnt/stand && sudo chown -R "$USER" /mnt/work /mnt/stand && df -h / /mnt
+      # The kernel and the downloads, keyed as kuberoot's CI keys them.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /mnt/work/out/amd64/vmlinuz.efi
+            /mnt/work/out/amd64/kernel.config
+            /mnt/work/out/amd64/kernel.flavour
+            /mnt/work/out/amd64/modules
+          key: kernel-amd64-${{ hashFiles('kuberoot/kernel/**', 'kuberoot/scripts/build-kernel.sh', 'kuberoot/scripts/build-drbd.sh', 'kuberoot/scripts/kernel-flavour.sh') }}
+      - uses: actions/cache@v4
+        with:
+          path: /mnt/work/cache
+          key: downloads-amd64-${{ hashFiles('kuberoot/build/components.env') }}
+      - name: build TatarOS
+        run: |
+          hack/ci-node.sh build kuberoot /mnt/work
+          sudo chown -R "$USER" /mnt/work
+      - name: tools
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y qemu-system-x86 qemu-utils ovmf >/dev/null
+          ls -l /dev/kvm; kubectl version --client
+      - name: install, boot and check the node
+        run: hack/ci-node.sh boot kuberoot /mnt/work /mnt/stand
+      - if: always()
+        run: |
+          [ -f /mnt/stand/summary.log ] && cat /mnt/stand/summary.log >>"$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tataros-node
+          retention-days: 14
+          path: |
+            /mnt/stand/summary.log
+            /mnt/stand/diagnose.log
+            /mnt/stand/console.log
+            /mnt/stand/tos-health.txt

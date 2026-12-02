@@ -11,8 +11,8 @@ jobs:
       - uses: actions/checkout@v4
       # shellcheck ubuntu-latest'та инде бар / preinstalled on ubuntu-latest
       - run: |
-          shellcheck -x bin/tos lib/*.sh scripts/*.sh tests/unit.sh completion/tos.bash hack/kuberoot.sh
-          shellcheck distro/kuberoot/tataros/extras.sh
+          shellcheck -x bin/tos lib/*.sh scripts/*.sh tests/unit.sh completion/tos.bash hack/kuberoot.sh hack/ci-node.sh
+          shellcheck distro/kuberoot/tataros/extras.sh distro/kuberoot/tataros/overlay.sh
 
   completion-syntax:
     runs-on: ubuntu-latest

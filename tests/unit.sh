@@ -134,5 +134,15 @@ eq "bad zone exits 64" "64" "$(TOS_NO_TEA=1 bash bin/tos tea-windows --tz Nowher
 eq "--rollout patches the FleetRollout" "patch fleetrollouts r1 --type merge -p" \
    "$(: > "$FAKE_LOG"; TOS_KUBECTL="$FK/kubectl" TOS_NO_TEA=1 bash bin/tos tea-windows --days 1 --rollout r1 >/dev/null 2>&1; cut -d' ' -f1-6 "$FAKE_LOG")"
 
+echo "── versions: tos, the release, kuberoot ──"
+up="$(cat .upstream-version)"
+eq "версия names kuberoot" "tos $(sed -n 's/^TOS_VERSION="\(.*\)"/\1/p' bin/tos) · kuberoot $up" \
+   "$(TOS_NO_TEA=1 bash bin/tos версия 2>&1 | sed -n 2p | sed 's/^ *//')"
+eq "a checkout's release is open" "$up-tatar.N" "$(TOS_NO_TEA=1 bash bin/tos версия 2>&1 | sed -n 1p | awk '{print $NF}')"
+rel="$(mktemp -d)"; cp -R bin lib data locale .upstream-version "$rel/"; echo "$up-tatar.7" > "$rel/RELEASE"
+eq "a release archive names its tag" "TatarOS Linux $up-tatar.7 идарә коралы" \
+   "$(TOS_NO_TEA=1 bash "$rel/bin/tos" ярдәм 2>&1 | sed -n 1p | sed 's/^ *TOS — //; s/  .*//')"
+rm -rf "$rel"
+
 echo; echo "result: PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

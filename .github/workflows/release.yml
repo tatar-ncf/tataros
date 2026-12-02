@@ -12,7 +12,19 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - run: tar czf "tataros-${GITHUB_REF_NAME}.tar.gz" bin lib data locale completion docs LICENSE NOTICE README.md
+      - name: The tag names the kuberoot release
+        # Тамга v<kuberoot>-tatar.<N> / the tag is v<kuberoot>-tatar.<N>.
+        run: |
+          up="$(cat .upstream-version)"
+          case "${GITHUB_REF_NAME}" in
+            "${up}"-tatar.[0-9]*) ;;
+            *) echo "tag ${GITHUB_REF_NAME} does not match .upstream-version ${up} (v<kuberoot>-tatar.<N>)"; exit 1 ;;
+          esac
+      - run: |
+          # tos версия reads the release from RELEASE / `tos версия` prints it.
+          printf '%s\n' "${GITHUB_REF_NAME}" > RELEASE
+          tar czf "tataros-${GITHUB_REF_NAME}.tar.gz" bin lib data locale completion docs \
+            RELEASE .upstream-version LICENSE NOTICE README.md
       - run: |
           gh release create "${GITHUB_REF_NAME}" \
             --title "TatarOS Linux ${GITHUB_REF_NAME}" \

@@ -12,7 +12,7 @@
 #   hack/kuberoot.sh console <name>
 #
 #   KUBEROOT_SRC  a checkout of kuberoot (default: ../kuberoot)
-#   KUBEROOT_REF  what of it to build (default: the commit in .upstream-version)
+#   KUBEROOT_REF  what of it to build (default: the release in .upstream-version)
 #   NS            the builder's namespace (default: tenant-tataros)
 #   BANNER_ALIF   the banner's script: cyrl, latin or arab (default: cyrl)
 set -euo pipefail
@@ -31,11 +31,7 @@ git -C "${SRC}" archive "${REF}" | tar -x -C "${work}"
 # hetzner.sh ships what git sees
 git -C "${work}" init -q
 
-d="${work}/distros/tataros"
-mkdir -p "${d}/addons"
-python3 "${ROOT}/distro/kuberoot/tataros/profile.py" "${work}/distros/edge/profile.yaml" > "${d}/profile.yaml"
-cp "${work}"/distros/edge/addons/* "${d}/addons/"
-cp "${ROOT}/distro/kuberoot/tataros/extras.sh" "${d}/"
+"${ROOT}/distro/kuberoot/tataros/overlay.sh" "${work}"
 
 if [ "${1:-}" = build ]; then
   arch=${2:?arch required}
